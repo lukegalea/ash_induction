@@ -1,0 +1,22 @@
+# SPDX-FileCopyrightText: 2026 ash_induction contributors <https://github.com/lukegalea/ash_induction>
+#
+# SPDX-License-Identifier: LicenseRef-Individual-Use-1.0
+
+version = 1
+
+# Source files carry their own SPDX header; this annotation covers everything
+# else (prose docs, dotfiles, the lockfile, generated JSON that cannot carry
+# an inline header) so `reuse lint` stays clean from day one — the
+# cautionary example is ash_agent_tools, whose REUSE state ran red until
+# AST-1 fixed it.
+[[annotations]]
+path = [
+    ".gitignore",
+    "CHANGELOG.md",
+    "REUSE.toml",
+    "README.md",
+    "usage-rules.md",
+  ]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 ash_induction contributors <https://github.com/lukegalea/ash_induction>"
+SPDX-License-Identifier = "LicenseRef-Individual-Use-1.0"
