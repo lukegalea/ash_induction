@@ -49,7 +49,9 @@ defmodule AshInduction.Search do
     max_evaluations: 2_000,
     proposer_cap: 200,
     seed: 0,
-    concurrency: 1
+    concurrency: 1,
+    on_generation: nil,
+    resume_state: nil
   ]
 
   @non_negative [
@@ -66,9 +68,21 @@ defmodule AshInduction.Search do
 
   Returns `{:ok, map}` with `:candidates` ranked best-first by total score,
   plus `:evaluations`, `:pruned`, `:invalid`, `:crashed`, `:crashed_proposers`,
-  `:generations_run`, `:stop_reason` and `:seed`; or `{:error, term}` for
-  empty cases, invalid options, or a scorer/space that returns a negative
-  cost.
+  `:generations_run`, `:stop_reason`, `:seed` and `:state` (the resumable
+  snapshot); or `{:error, term}` for empty cases, invalid options, or a
+  scorer/space that returns a negative cost.
+
+  ## Checkpoint and resume
+
+  `:on_generation` is an arity-1 fun called after every generation with the
+  resumable snapshot (`resumable_state/1` — plain data a host can encode as
+  it likes). `:resume_state` continues a run from such a snapshot: the same
+  cases, context, space, proposers, scorer and budgets, with
+  `:max_generations` meaning the generation the walk stops at in total.
+  Resume is bit-for-bit deterministic: proposer seeds derive from
+  `(seed, generation, proposer)`, and the restored frontier, seen keys and
+  budgets make generation N+1 of a resumed walk identical to generation
+  N+1 of an uninterrupted one.
   """
   @spec run(module(), [module()], module(), [term()], keyword()) ::
           {:ok, map()} | {:error, term()}
@@ -76,17 +90,27 @@ defmodule AshInduction.Search do
     opts = Keyword.validate!(opts, @defaults)
 
     with :ok <- validate_cases(cases),
-         :ok <- validate_options(opts) do
+         :ok <- validate_options(opts),
+         :ok <- validate_resume_state(opts[:resume_state]) do
       context = Keyword.fetch!(opts, :context)
-      state = initial_state(opts)
 
-      case evaluate_root(space, scorer, cases, context, opts, state) do
-        {:error, _} = error ->
-          error
+      case opts[:resume_state] do
+        nil ->
+          state = initial_state(opts)
 
-        {:ok, state} ->
-          max_generations = Keyword.fetch!(opts, :max_generations)
-          loop(max_generations, space, proposers, scorer, cases, context, opts, state)
+          case evaluate_root(space, scorer, cases, context, opts, state) do
+            {:error, _} = error ->
+              error
+
+            {:ok, state} ->
+              max_generations = Keyword.fetch!(opts, :max_generations)
+              loop(max_generations, space, proposers, scorer, cases, context, opts, state)
+          end
+
+        snapshot ->
+          state = restore(snapshot)
+          remaining = Keyword.fetch!(opts, :max_generations) - state.generations_run
+          loop(max(remaining, 0), space, proposers, scorer, cases, context, opts, state)
       end
     end
   end
@@ -178,6 +202,7 @@ defmodule AshInduction.Search do
       {:ok, state} ->
         state = %{state | generations_run: generation}
         state = track_improvement(state)
+        notify_generation(opts, state)
 
         if early_stop?(opts, state) do
           {:early_stop, state}
@@ -538,7 +563,103 @@ defmodule AshInduction.Search do
        crashed_proposers: state.crashed_proposers,
        generations_run: state.generations_run,
        stop_reason: reason,
-       seed: state.seed
+       seed: state.seed,
+       state: resumable_state(state)
      }}
+  end
+
+  # --- checkpoint and resume ----------------------------------------------------
+  #
+  # A resumable snapshot is plain data — maps, lists, strings, numbers,
+  # booleans, nil — so a host can encode it with any JSON codec and restore
+  # it losslessly. Proposer seeds derive from (seed, generation, proposer),
+  # so a restored walk's generation N+1 is identical to an uninterrupted
+  # walk's, as long as the frontier, seen keys and budgets came back whole.
+
+  @snapshot_keys [
+    :seed,
+    :max_evaluations,
+    :generations_run,
+    :evaluations,
+    :pruned,
+    :invalid,
+    :crashed_count,
+    :best_total,
+    :no_improvement
+  ]
+
+  defp notify_generation(opts, state) do
+    case opts[:on_generation] do
+      nil -> :ok
+      fun -> fun.(resumable_state(state))
+    end
+  end
+
+  @doc """
+  The resumable snapshot of a search state: plain data, safe to encode.
+  """
+  def resumable_state(state) do
+    Map.take(state, @snapshot_keys)
+    |> Map.put(:evaluated, Enum.map(state.evaluated, &result_snapshot/1))
+    |> Map.put(:seen, MapSet.to_list(state.seen))
+    |> Map.put(:crashed, MapSet.to_list(state.crashed))
+    |> Map.put(:crashed_proposers, state.crashed_proposers)
+  end
+
+  defp result_snapshot(result) do
+    Map.take(result, [
+      :candidate,
+      :key,
+      :proposer,
+      :total_score,
+      :error_score,
+      :complexity_score,
+      :structural_score,
+      :pair_scores,
+      :predictions,
+      :generation
+    ])
+  end
+
+  defp validate_resume_state(nil), do: :ok
+
+  defp validate_resume_state(snapshot) when is_map(snapshot) do
+    missing = Enum.reject(@snapshot_keys, &Map.has_key?(snapshot, &1))
+
+    cond do
+      missing != [] ->
+        {:error, {:invalid_resume_state, {:missing_keys, missing}}}
+
+      not is_list(snapshot[:evaluated]) or not is_list(snapshot[:seen]) ->
+        {:error, {:invalid_resume_state, :frontier_not_a_list}}
+
+      true ->
+        :ok
+    end
+  end
+
+  defp validate_resume_state(_other), do: {:error, {:invalid_resume_state, :not_a_map}}
+
+  defp restore(snapshot) do
+    evaluated =
+      Enum.map(snapshot.evaluated, fn result ->
+        struct(AshInduction.CandidateResult, result)
+      end)
+
+    %{
+      seed: snapshot.seed,
+      max_evaluations: snapshot.max_evaluations,
+      evaluated: evaluated,
+      seen: MapSet.new(snapshot.seen),
+      crashed: MapSet.new(snapshot.crashed),
+      crashed_proposers: Map.get(snapshot, :crashed_proposers, []),
+      evaluations: snapshot.evaluations,
+      pruned: snapshot.pruned,
+      invalid: snapshot.invalid,
+      crashed_count: snapshot.crashed_count,
+      best_total: snapshot.best_total,
+      no_improvement: snapshot.no_improvement,
+      generations_run: snapshot.generations_run
+    }
   end
 end
