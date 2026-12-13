@@ -72,8 +72,8 @@ defmodule AshInduction.MixProject do
         "test --max-cases 2",
         # Dev, not test: test/support holds deliberately ill-typed fixtures
         # (a proposer that returns a non-list) that dialyzer rightly flags.
-        "cmd --shell 'MIX_ENV=dev mix dialyzer'",
-        "cmd --shell 'MIX_ENV=dev mix docs --warnings-as-errors'"
+        "cmd env MIX_ENV=dev mix dialyzer",
+        "cmd env MIX_ENV=dev mix docs --warnings-as-errors"
       ]
     ]
   end
