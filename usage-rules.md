@@ -33,3 +33,7 @@ processes, no side effects.
 Call `AshInduction.search/5`, `AshInduction.posterior/2` or
 `AshInduction.separate/5` at the top level; the behaviours are the extension
 points, the modules are not called directly.
+- `AshInduction.Contest` is the only place a forecast-style claim is decided:
+  state the comparators, the minimum relative Brier gain and the minimum
+  held-out cases *before* looking (`verdict/3` has no defaults on purpose). A
+  contender that abstains is reported as abstaining, never scored.
