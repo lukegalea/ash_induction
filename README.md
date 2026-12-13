@@ -26,6 +26,11 @@ IR, and the IR's own checker sandbox is the only thing that runs them.
   `unknown`. Bitset kernels mirror the short-circuit clause-order semantics of
   an exact-equality three-valued evaluator (strict `===`, absence resolved by
   the schema's `missing` declaration).
+* `AshInduction.Contest` — the honest comparison an induced model has to
+  survive: a chronological `split/2`, per-contender Brier and log loss with
+  abstentions counted (never averaged in), and a pre-registered `verdict/3`
+  that lets the challenger claim only by beating *every* named comparator by
+  a stated relative gain on a stated number of cases.
 
 `Space`, `Proposer` and `Scorer` are the only extension points: one `Space` per
 target IR, with its own validity checker; proposers are bounded and pure;
