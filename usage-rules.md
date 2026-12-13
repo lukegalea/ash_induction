@@ -12,7 +12,7 @@ processes, no side effects.
   `valid?/2`, `evaluate/3` and `complexity/2`. `complexity/2` must return a
   non-negative number — the search prunes with it as a lower bound on every
   island score, so a wrong complexity silently destroys recall.
-- `AshInduction.Scorer.score_case/3` must return a non-negative cost where
+- `c:AshInduction.Scorer.score_case/3` must return a non-negative cost where
   zero is exact; a negative return aborts the whole run with
   `{:error, {:negative_score, _}}` rather than ranking garbage.
 - Proposers receive and return a `:rand` state. Never seed the process-local

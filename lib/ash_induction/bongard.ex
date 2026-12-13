@@ -119,7 +119,6 @@ defmodule AshInduction.Bongard do
     schema = canonical_schema(schema)
 
     with :ok <- validate_cohorts(ingroup, outgroup),
-         :ok <- validate_schema(schema),
          :ok <- validate_triples(triples, schema),
          :ok <- validate_opts(opts) do
       universe = Enum.uniq(ingroup ++ outgroup) |> Enum.sort()
@@ -209,9 +208,6 @@ defmodule AshInduction.Bongard do
       {:error, {:overlapping_cohorts, overlap}}
     end
   end
-
-  defp validate_schema(schema) when is_map(schema), do: :ok
-  defp validate_schema(other), do: {:error, {:invalid_schema, other}}
 
   defp validate_triples(triples, schema) do
     Enum.find_value(triples, :ok, fn

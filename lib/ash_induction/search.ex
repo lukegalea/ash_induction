@@ -167,7 +167,9 @@ defmodule AshInduction.Search do
 
     empty_cutoffs = %{total: nil, structural: nil, per_case: []}
 
-    case admit(space, scorer, candidate, key, :root, 0, cases, context, empty_cutoffs, opts) do
+    env = %{space: space, scorer: scorer, cases: cases, context: context, opts: opts}
+
+    case admit(env, candidate, key, :root, 0, empty_cutoffs) do
       {:ok, result} -> {:ok, add_result(state, result)}
       :invalid -> {:ok, %{state | invalid: state.invalid + 1}}
       :pruned -> {:ok, state}
@@ -198,7 +200,9 @@ defmodule AshInduction.Search do
     {batch, state} =
       propose_batch(space, proposers, parents, cases, context, opts, state, generation)
 
-    case absorb_batch(space, scorer, batch, cases, context, opts, state, generation, cutoffs) do
+    env = %{space: space, scorer: scorer, cases: cases, context: context, opts: opts}
+
+    case absorb_batch(env, batch, state, generation, cutoffs) do
       {:ok, state} ->
         state = %{state | generations_run: generation}
         state = track_improvement(state)
@@ -315,12 +319,14 @@ defmodule AshInduction.Search do
 
   # --- evaluation ---------------------------------------------------------------
 
-  defp absorb_batch(space, scorer, batch, cases, context, opts, state, generation, cutoffs) do
+  # `env` is the problem the whole run shares: the space, the scorer, the cases,
+  # the context and the options. It never changes during a run.
+  defp absorb_batch(env, batch, state, generation, cutoffs) do
     Enum.reduce_while(batch, {:ok, state}, fn {candidate, key}, {:ok, state} ->
       if state.evaluations >= state.max_evaluations do
         {:halt, {:budget_exhausted, state}}
       else
-        case admit(space, scorer, candidate, key, nil, generation, cases, context, cutoffs, opts) do
+        case admit(env, candidate, key, nil, generation, cutoffs) do
           {:ok, result} -> {:cont, {:ok, add_result(state, result)}}
           :invalid -> {:cont, {:ok, %{state | invalid: state.invalid + 1}}}
           :pruned -> {:cont, {:ok, %{state | pruned: state.pruned + 1}}}
@@ -334,7 +340,9 @@ defmodule AshInduction.Search do
   # The gate for one candidate: validity, then the complexity prune, then
   # execution. Returns the CandidateResult, or :invalid / :pruned / {:crashed,
   # reason}, or {:error, _} for a scorer contract violation.
-  defp admit(space, scorer, candidate, key, proposer, generation, cases, context, cutoffs, opts) do
+  defp admit(env, candidate, key, proposer, generation, cutoffs) do
+    %{space: space, context: context, opts: opts} = env
+
     if space.valid?(candidate, context) do
       complexity = space.complexity(candidate, context)
 
@@ -346,34 +354,16 @@ defmodule AshInduction.Search do
           :pruned
 
         true ->
-          finish_admit(
-            space,
-            scorer,
-            candidate,
-            key,
-            proposer,
-            generation,
-            cases,
-            context,
-            complexity
-          )
+          finish_admit(env, candidate, key, proposer, generation, complexity)
       end
     else
       :invalid
     end
   end
 
-  defp finish_admit(
-         space,
-         scorer,
-         candidate,
-         key,
-         proposer,
-         generation,
-         cases,
-         context,
-         complexity
-       ) do
+  defp finish_admit(env, candidate, key, proposer, generation, complexity) do
+    %{space: space, scorer: scorer, cases: cases, context: context} = env
+
     with {:ok, predictions, pair_scores} <-
            score_all(space, scorer, candidate, cases, context, key),
          {:ok, structural} <-

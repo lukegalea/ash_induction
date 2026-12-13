@@ -10,6 +10,8 @@ defmodule AshInduction.TestFixtures do
   """
 
   defmodule ChoiceSpace do
+    @moduledoc false
+
     @behaviour AshInduction.Space
 
     @terms [:x, :y, :z]
@@ -35,6 +37,8 @@ defmodule AshInduction.TestFixtures do
   # The same space, but it refuses one specific candidate so the
   # invalid-refusal path (counted, never executed) is exercised for real.
   defmodule RigidSpace do
+    @moduledoc false
+
     @behaviour AshInduction.Space
 
     @impl true
@@ -56,6 +60,8 @@ defmodule AshInduction.TestFixtures do
   end
 
   defmodule TargetScorer do
+    @moduledoc false
+
     @behaviour AshInduction.Scorer
 
     @impl true
@@ -66,6 +72,8 @@ defmodule AshInduction.TestFixtures do
   end
 
   defmodule NegativeScorer do
+    @moduledoc false
+
     @behaviour AshInduction.Scorer
 
     @impl true
@@ -75,6 +83,8 @@ defmodule AshInduction.TestFixtures do
   # Deterministic one-flip-per-parent mutations (rng-threaded, so different
   # seeds explore differently).
   defmodule Mutator do
+    @moduledoc false
+
     @behaviour AshInduction.Proposer
 
     @terms [:x, :y, :z]
@@ -97,6 +107,8 @@ defmodule AshInduction.TestFixtures do
   # Same mutations, but every child carries one more unit of junk, so
   # complexity grows every generation until the islands prune them all.
   defmodule JunkMutator do
+    @moduledoc false
+
     @behaviour AshInduction.Proposer
 
     @terms [:x, :y, :z]
@@ -125,6 +137,8 @@ defmodule AshInduction.TestFixtures do
   # one parent and the second from the other, in both orders. Without diverse
   # parents it proposes nothing new.
   defmodule Crosser do
+    @moduledoc false
+
     @behaviour AshInduction.Proposer
 
     @impl true
@@ -155,6 +169,8 @@ defmodule AshInduction.TestFixtures do
   # Always proposes the four single flips of the root, no matter what the
   # parents are. Seeds diversity once; afterwards every proposal deduplicates.
   defmodule RootFlips do
+    @moduledoc false
+
     @behaviour AshInduction.Proposer
 
     @impl true
@@ -172,6 +188,8 @@ defmodule AshInduction.TestFixtures do
   end
 
   defmodule Crasher do
+    @moduledoc false
+
     @behaviour AshInduction.Proposer
 
     @impl true
@@ -182,6 +200,8 @@ defmodule AshInduction.TestFixtures do
   end
 
   defmodule BadShape do
+    @moduledoc false
+
     @behaviour AshInduction.Proposer
 
     @impl true
