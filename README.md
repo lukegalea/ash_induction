@@ -31,6 +31,9 @@ IR, and the IR's own checker sandbox is the only thing that runs them.
   abstentions counted (never averaged in), and a pre-registered `verdict/3`
   that lets the challenger claim only by beating *every* named comparator by
   a stated relative gain on a stated number of cases.
+  `paired_interval/3` is the other half of a claim: a seeded paired bootstrap of
+  the per-case Brier difference, so a gain has to clear its own noise, not only
+  a point estimate.
 
 `Space`, `Proposer` and `Scorer` are the only extension points: one `Space` per
 target IR, with its own validity checker; proposers are bounded and pure;

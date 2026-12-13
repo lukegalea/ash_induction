@@ -133,6 +133,82 @@ defmodule AshInduction.Contest do
     }
   end
 
+  @doc """
+  A paired-bootstrap interval for how much better `challenger` scored than
+  `comparator`, by Brier, over the cases both answered.
+
+  The point estimate in `verdict/3` is a single number; on a few hundred
+  cases a five percent gain is well inside noise, and a claim needs to say
+  how well inside. This resamples the held-out cases with replacement - the
+  *pairs*, so each case keeps its two errors together - and reports the
+  middle of the distribution of the mean per-case Brier difference
+  (`comparator - challenger`, so positive means the challenger is better).
+
+  Deterministic: the resampling is seeded, `resamples` is a caller's choice
+  and the same inputs give the same interval on every machine. Nothing here
+  reads a clock.
+
+  Options: `:resamples` (10,000), `:level` (0.95), `:seed` (0).
+
+  Returns `{:ok, %{mean, low, high, cases, favours_challenger?}}` where
+  `favours_challenger?` is true only when the whole interval is above zero,
+  or `{:error, :no_paired_cases}` when no case was answered by both.
+  """
+  @spec paired_interval(
+          [case_item()],
+          (case_item() -> {number(), number()} | :abstained),
+          keyword()
+        ) :: {:ok, map()} | {:error, :no_paired_cases}
+  def paired_interval(cases, errors, opts \\ []) when is_function(errors, 1) do
+    resamples = Keyword.get(opts, :resamples, 10_000)
+    level = Keyword.get(opts, :level, 0.95)
+    seed = Keyword.get(opts, :seed, 0)
+
+    # `errors.(case)` is `{comparator_squared_error, challenger_squared_error}`
+    # for a case both answered, `:abstained` otherwise.
+    diffs =
+      for case_item <- cases,
+          {comparator, challenger} <- [errors.(case_item)],
+          do: comparator - challenger
+
+    case diffs do
+      [] ->
+        {:error, :no_paired_cases}
+
+      _ ->
+        n = length(diffs)
+        tuple = List.to_tuple(diffs)
+        rng = :rand.seed_s(:exsss, {seed, n, 42})
+
+        {means, _rng} =
+          Enum.map_reduce(1..resamples, rng, fn _, rng -> resample_mean(tuple, n, rng) end)
+
+        sorted = Enum.sort(means)
+        tail = (1 - level) / 2
+        low = Enum.at(sorted, max(floor(tail * resamples), 0))
+        high = Enum.at(sorted, min(ceil((1 - tail) * resamples) - 1, resamples - 1))
+
+        {:ok,
+         %{
+           mean: Enum.sum(diffs) / n,
+           low: low,
+           high: high,
+           cases: n,
+           favours_challenger?: low > 0
+         }}
+    end
+  end
+
+  defp resample_mean(tuple, n, rng) do
+    {sum, rng} =
+      Enum.reduce(1..n, {0.0, rng}, fn _, {acc, rng} ->
+        {i, rng} = :rand.uniform_s(n, rng)
+        {acc + elem(tuple, i - 1), rng}
+      end)
+
+    {sum / n, rng}
+  end
+
   defp normalise({probability, abstained?}) when is_boolean(abstained?),
     do: {probability, abstained?}
 
