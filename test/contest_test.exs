@@ -130,4 +130,39 @@ defmodule AshInduction.ContestTest do
       end
     end
   end
+
+  describe "paired_interval/3" do
+    test "a consistent advantage excludes zero, and is the same every run" do
+      cases = for i <- 1..60, do: {0.30 + rem(i, 5) * 0.01, 0.20 + rem(i, 5) * 0.01}
+
+      assert {:ok, a} = Contest.paired_interval(cases, & &1, seed: 7, resamples: 2_000)
+      assert {:ok, b} = Contest.paired_interval(cases, & &1, seed: 7, resamples: 2_000)
+      assert a == b
+      assert a.favours_challenger?
+      assert_in_delta a.mean, 0.10, 1.0e-9
+      assert a.low > 0
+    end
+
+    test "a gain smaller than the noise includes zero" do
+      # half the cases favour the challenger a lot, half favour the comparator
+      # a lot, with a tiny net edge: the point estimate is positive, the interval is not.
+      cases =
+        for i <- 1..80, do: if(rem(i, 2) == 0, do: {0.40, 0.00}, else: {0.00, 0.39})
+
+      assert {:ok, result} = Contest.paired_interval(cases, & &1, seed: 1, resamples: 4_000)
+      assert result.mean > 0
+      assert result.low < 0 and result.high > 0
+      refute result.favours_challenger?
+    end
+
+    test "cases a contender abstained on drop out, and none paired is refused" do
+      cases = [{0.3, 0.1}, :abstained, {0.3, 0.1}, :abstained]
+      assert {:ok, %{cases: 2}} = Contest.paired_interval(cases, &answered/1, resamples: 200)
+      assert {:error, :no_paired_cases} = Contest.paired_interval([], &answered/1)
+      assert {:error, :no_paired_cases} = Contest.paired_interval([:abstained], &answered/1)
+    end
+  end
+
+  defp answered(:abstained), do: :abstained
+  defp answered(pair), do: pair
 end
