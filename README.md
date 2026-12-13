@@ -62,3 +62,19 @@ dependencies):
 ```
 mix test
 ```
+
+## Development
+
+Everything runs inside `devenv`, which pins the toolchain and installs a
+`mix format` pre-commit hook:
+
+```bash
+devenv shell -- check     # the whole gate: what CI runs
+devenv shell -- mix precommit   # the quick loop: compile, format, credo, test
+```
+
+`check` is `mix check`: format, compile with warnings as errors, `credo
+--strict`, the tests on two cores, dialyzer and the docs build. CI runs the
+same alias on the oldest Elixir `mix.exs` allows and on the newest, so a green
+`check` locally is the thing CI will say. Run it before pushing.
+

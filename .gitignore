@@ -1,3 +1,13 @@
 /_build
 /deps
 /.elixir_ls
+/doc
+/cover
+erl_crash.dump
+
+# devenv: the nix-managed dev environment and its generated git hook config
+.devenv*
+devenv.local.nix
+devenv.local.yaml
+.direnv
+.pre-commit-config.yaml
