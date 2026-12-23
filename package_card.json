@@ -1,0 +1,65 @@
+{
+  "status": {
+    "stage": "early",
+    "note": "0.x and git only. Source-available, not open source."
+  },
+  "spectrum": {
+    "rung": "candidate",
+    "note": "It proposes. A person reviews and activates."
+  },
+  "links": {
+    "domain_map": "https://github.com/lukegalea/ash_enterprise/blob/main/docs/DOMAIN-MAP.md",
+    "spectrum": "https://github.com/lukegalea/ash_enterprise/blob/main/docs/manifesto/08-models-observe-declarations-decide.md#the-spectrum"
+  },
+  "works_with": [
+    {
+      "package": "ash_decisions",
+      "enables": "Searches for candidate decision tables from recorded cases.",
+      "evidence": "lib/ash_induction/space.ex"
+    },
+    {
+      "package": "ash_mdm",
+      "enables": "Searches for match rules nobody wrote, from pairs a person has judged.",
+      "evidence": "lib/ash_induction/bongard.ex"
+    },
+    {
+      "package": "ash_agent_tools",
+      "enables": "Searches for better code-check patterns from lines marked as hits or misses.",
+      "evidence": "lib/ash_induction/search.ex"
+    }
+  ],
+  "surfaces": [
+    {
+      "name": "`AshInduction.search/5`",
+      "kind": "seeded, budgeted search",
+      "evidence": "lib/ash_induction/search.ex"
+    },
+    {
+      "name": "`AshInduction.Space`, `Proposer`, `Scorer`",
+      "kind": "behaviours you implement",
+      "evidence": "lib/ash_induction/space.ex"
+    },
+    {
+      "name": "`AshInduction.separate/5`",
+      "kind": "conditions that separate two groups, with unknowns counted",
+      "evidence": "lib/ash_induction/bongard.ex"
+    },
+    {
+      "name": "`AshInduction.posterior/2`",
+      "kind": "an uncalibrated ranking with a \"none of the above\" share",
+      "evidence": "lib/ash_induction/posterior.ex"
+    },
+    {
+      "name": "`AshInduction.Contest`",
+      "kind": "held-out comparison against a bar set in advance",
+      "evidence": "lib/ash_induction/contest.ex"
+    }
+  ],
+  "example": "test/search_test.exs",
+  "limits": [
+    "It never decides, stores or approves anything. Proposals, approval and activation are the host's code.",
+    "Its probabilities are not calibrated. `calibrated?` is always `false`.",
+    "You write the `Space`, proposers and scorer for your own kind of candidate. It ships none.",
+    "Organisations need a written licence to use it."
+  ]
+}

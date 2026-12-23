@@ -4,18 +4,11 @@
 
 defmodule AshInduction.MixProject do
   @moduledoc """
-  Deterministic symbolic induction for Ash applications: bounded search over a
-  closed target IR that proposes candidate declarations from recorded evidence,
-  ranked with an explicit out-of-model share.
-
-  A sparse package of the ash_enterprise repository: it has no dependency on
-  the ash_enterprise application and no runtime dependencies at all, so any
-  application can take it as a `sparse: "ash_induction"` git dependency. Run
-  its own suite from this directory.
+  Project definition for ash_induction.
 
   The kernel proposes; it never decides. Persisted proposals, approval and
-  activation belong to the host (ADR 0079); probabilities are advisory until
-  calibrated on a disjoint held-out split (ADR 0041).
+  activation belong to the host; probabilities are advisory until calibrated on
+  a disjoint held-out split.
   """
 
   use Mix.Project
@@ -24,6 +17,13 @@ defmodule AshInduction.MixProject do
     [
       app: :ash_induction,
       version: "0.1.0",
+      description:
+        "Searches for candidate rules or tables that fit recorded cases, for a person to review. " <>
+          "Seeded and budgeted, with no runtime dependencies.",
+      package: [
+        licenses: ["LicenseRef-Individual-Use-1.0"],
+        links: %{"GitHub" => "https://github.com/lukegalea/ash_induction"}
+      ],
       elixir: "~> 1.18",
       elixirc_paths: elixirc_paths(Mix.env()),
       start_permanent: Mix.env() == :prod,
