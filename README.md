@@ -137,7 +137,7 @@ A worked example that CI runs: [`test/search_test.exs`](test/search_test.exs).
 ## Guides
 
 - [Usage rules](usage-rules.md): the contract for a `Space`, a `Proposer`, a `Scorer` and a claim.
-- [Changelog](CHANGELOG.md).
+- [Changelog](https://github.com/lukegalea/ash_induction/blob/main/CHANGELOG.md).
 
 ## Development
 
@@ -156,7 +156,7 @@ same alias on the oldest Elixir `mix.exs` allows and on the newest, so a green
 
 ## Licence
 
-[Individual Use Licence 1.0](LICENSES/LicenseRef-Individual-Use-1.0.txt)
+[Individual Use Licence 1.0](https://github.com/lukegalea/ash_induction/blob/main/LICENSES/LicenseRef-Individual-Use-1.0.txt)
 (`LicenseRef-Individual-Use-1.0`). It is source-available, not open source. In short:
 
 - Anyone may read, download and copy the source for study.
