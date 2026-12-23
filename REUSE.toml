@@ -16,6 +16,7 @@ path = [
     "REUSE.toml",
     "README.md",
     "usage-rules.md",
+    "package_card.json",
   ]
 precedence = "aggregate"
 SPDX-FileCopyrightText = "2026 ash_induction contributors <https://github.com/lukegalea/ash_induction>"
